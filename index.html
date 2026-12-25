@@ -45,6 +45,133 @@
 <body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
 
   <!-- ===================================================================== -->
+  <!-- HALAMAN LOGIN / DAFTAR                                                -->
+  <!-- ===================================================================== -->
+  <div id="authScreen" class="hidden min-h-screen flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md flex flex-col gap-6 fade-up">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-stone-900 flex items-center justify-center shadow-md">
+          <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M12 38c8-13 14-13 21-2s13 10 20-11" stroke="#34D399" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="53" cy="24" r="5" fill="#38BDF8"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-warm-text leading-none">
+            DayFlow<span class="text-emerald-500">.</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-warm-muted mt-1.5">
+            Masuk untuk menyimpan &amp; melanjutkan streak harianmu.
+          </p>
+        </div>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="bg-white rounded-3xl border border-warm-border shadow-xl shadow-stone-900/5 p-6 flex flex-col gap-5">
+        <!-- Tabs Masuk / Daftar -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-warm-empty">
+          <button
+            id="authTabLogin"
+            type="button"
+            aria-pressed="true"
+            class="py-2 rounded-xl text-xs font-bold bg-white text-warm-text shadow-sm transition"
+          >
+            Masuk
+          </button>
+          <button
+            id="authTabRegister"
+            type="button"
+            aria-pressed="false"
+            class="py-2 rounded-xl text-xs font-semibold text-warm-muted hover:text-warm-text transition"
+          >
+            Daftar Akun
+          </button>
+        </div>
+
+        <!-- Error Alert -->
+        <div
+          id="authErrorBox"
+          role="alert"
+          class="hidden items-start gap-2 rounded-xl bg-rose-50 border border-rose-200/80 px-3.5 py-2.5 text-xs text-rose-700"
+        >
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="authErrorText"></span>
+        </div>
+
+        <form id="authForm" class="flex flex-col gap-4" novalidate>
+          <!-- Nama (khusus Daftar) -->
+          <div id="authNameGroup" class="hidden">
+            <label for="authNameInput" class="block text-xs font-semibold text-stone-700 mb-1.5">Nama Lengkap</label>
+            <input
+              id="authNameInput"
+              type="text"
+              autocomplete="name"
+              maxlength="40"
+              placeholder="Contoh: Yavin"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-warm-border bg-[#FAF9F6] text-sm text-warm-text focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition"
+            />
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="authEmailInput" class="block text-xs font-semibold text-stone-700 mb-1.5">Email</label>
+            <input
+              id="authEmailInput"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="nama@email.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-warm-border bg-[#FAF9F6] text-sm text-warm-text focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition"
+            />
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label for="authPasswordInput" class="block text-xs font-semibold text-stone-700 mb-1.5">Password</label>
+            <div class="relative">
+              <input
+                id="authPasswordInput"
+                type="password"
+                autocomplete="current-password"
+                required
+                minlength="6"
+                placeholder="Minimal 6 karakter"
+                class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-warm-border bg-[#FAF9F6] text-sm text-warm-text focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition"
+              />
+              <button
+                id="togglePasswordBtn"
+                type="button"
+                aria-label="Tampilkan atau sembunyikan password"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-stone-400 hover:text-stone-700 transition"
+              >
+                <i id="togglePasswordIcon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="authSubmitBtn"
+            type="submit"
+            class="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold shadow-sm transition active:scale-[0.98]"
+          >
+            Masuk ke DayFlow
+          </button>
+        </form>
+
+        <p class="text-[11px] text-warm-muted text-center leading-relaxed">
+          Sesi tetap tersimpan saat halaman di-refresh. Data akun &amp; streak disimpan lokal di browser ini.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLIKASI UTAMA (TAMPIL SETELAH LOGIN)                                 -->
+  <!-- ===================================================================== -->
+  <div id="appShell" class="hidden min-h-screen flex-col">
+
+  <!-- ===================================================================== -->
   <!-- HEADER MINIMALIS                                                      -->
   <!-- ===================================================================== -->
   <header class="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-warm-border">
@@ -88,8 +215,45 @@
           class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 hover:bg-stone-800 text-white shadow-sm transition active:scale-95"
         >
           <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Kebiasaan Baru</span>
+          <span class="hidden sm:inline">Kebiasaan Baru</span>
+          <span class="sm:hidden">Baru</span>
         </button>
+
+        <!-- Menu Akun -->
+        <div class="relative">
+          <button
+            id="userMenuBtn"
+            type="button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 border border-warm-border shadow-sm transition active:scale-95"
+          >
+            <span
+              id="userAvatarInitials"
+              class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center shrink-0"
+            >DF</span>
+            <span id="userHeaderName" class="hidden sm:inline text-xs font-semibold text-warm-text max-w-[100px] truncate">Pengguna</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-warm-muted"></i>
+          </button>
+
+          <div
+            id="userMenuDropdown"
+            class="hidden dropdown-animate absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-warm-border shadow-xl p-2 z-40"
+          >
+            <div class="px-3 py-2 border-b border-warm-border/80 mb-1">
+              <p id="userMenuName" class="text-xs font-bold text-warm-text truncate">Pengguna</p>
+              <p id="userMenuEmail" class="text-[11px] text-warm-muted truncate">email@contoh.com</p>
+            </div>
+            <button
+              id="logoutBtn"
+              type="button"
+              class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
+            >
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -270,6 +434,8 @@
     </div>
   </footer>
 
+  </div><!-- /#appShell -->
+
   <!-- ===================================================================== -->
   <!-- MODAL: TAMBAH / EDIT KEBIASAAN                                        -->
   <!-- ===================================================================== -->
@@ -442,6 +608,7 @@
   <!-- Script Modular (urut sesuai dependensi, kompatibel file:// dan HTTP server) -->
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/stats.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>

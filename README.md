@@ -11,7 +11,13 @@
 - **Grid 30 Hari Interaktif**: Klik kotak mana saja untuk berpindah status `Kosong → Selesai → Freeze`.
 - **Filter Cepat Hari Ini**: Saring kebiasaan berdasarkan `Semua`, `Perlu Cek`, `Selesai`, atau `Freeze`.
 - **Tambah, Edit & Hapus Kebiasaan**: Lengkap dengan pilihan 12 emoji dan 5 warna aksen lembut.
-- **100% Lokal + Backup JSON**: Semua data tersimpan di `localStorage` browser (`dayflow_streak_tracker_v1`) dengan tombol **Ekspor / Impor JSON** di footer.
+- **Sistem Login & Sesi Persisten**:
+  - Mendukung **Daftar Akun**, **Masuk**, dan **Keluar** (menu profil di header).
+  - Sesi login tersimpan di `localStorage` (`dayflow_auth_session_v1`), jadi saat halaman di-refresh tidak perlu login ulang.
+  - Password disimpan dalam bentuk hash **SHA-256 + salt**, bukan teks biasa.
+  - Setiap akun memiliki ruang penyimpanan kebiasaan terpisah (`dayflow_user_data_v1_<userId>`).
+  - *Catatan:* karena DayFlow saat ini masih 100% static (tanpa database server), akun & data tersimpan lokal di browser masing-masing perangkat.
+- **100% Lokal + Backup JSON**: Dilengkapi tombol **Ekspor / Impor JSON** di footer untuk memindahkan/mencadangkan data antar perangkat.
 - **Reset Demo Aman**: Dilengkapi modal konfirmasi sebelum mereset data ke contoh awal.
 
 ## Struktur File
@@ -26,10 +32,11 @@ Ritme/
 │   └── styles.css      # Styling kustom, grid 30 hari responsif, dan animasi
 └── js/
     ├── config.js       # Konstanta, opsi emoji/warna, dan helper tanggal/teks
-    ├── storage.js      # Baca/simpan localStorage, data demo, ekspor/impor JSON
+    ├── storage.js      # Baca/simpan localStorage per user, migrasi data lama, ekspor/impor JSON
+    ├── auth.js         # Registrasi, login, logout, hash password, dan sesi persisten
     ├── stats.js        # Perhitungan streak harian, rekor, dan konsistensi 30 hari
     ├── ui.js           # Rendering kartu, metrik, filter, picker, dan toast
-    └── app.js          # State utama dan event listener aplikasi
+    └── app.js          # State utama, alur auth, dan event listener aplikasi
 ```
 
 ## Cara Menjalankan

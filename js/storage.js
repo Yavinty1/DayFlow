@@ -78,9 +78,37 @@ DayFlow.storage = {
     };
   },
 
-  loadState() {
+  getStorageKey(userId) {
+    if (userId) {
+      return `${DayFlow.CONFIG.USER_DATA_PREFIX}${userId}`;
+    }
+    return DayFlow.CONFIG.STORAGE_KEY;
+  },
+
+  /**
+   * Memindahkan data lama (sebelum sistem login) ke akun pertama yang mendaftar.
+   */
+  migrateLegacyDataToUser(userId) {
     try {
-      const raw = localStorage.getItem(DayFlow.CONFIG.STORAGE_KEY);
+      const targetKey = this.getStorageKey(userId);
+      if (localStorage.getItem(targetKey)) return false;
+
+      const legacyRaw = localStorage.getItem(DayFlow.CONFIG.STORAGE_KEY);
+      if (!legacyRaw) return false;
+
+      const parsed = JSON.parse(legacyRaw);
+      if (!parsed || !Array.isArray(parsed.habits)) return false;
+
+      localStorage.setItem(targetKey, legacyRaw);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  loadState(userId = null) {
+    try {
+      const raw = localStorage.getItem(this.getStorageKey(userId));
       if (!raw) return this.createDefaultState();
 
       const parsed = JSON.parse(raw);
@@ -97,9 +125,9 @@ DayFlow.storage = {
     }
   },
 
-  saveState(state) {
+  saveState(state, userId = null) {
     try {
-      localStorage.setItem(DayFlow.CONFIG.STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(this.getStorageKey(userId), JSON.stringify(state));
     } catch (error) {
       // Abaikan jika penyimpanan browser penuh atau diblokir
     }

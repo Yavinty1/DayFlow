@@ -3,9 +3,11 @@
    ========================================================================== */
 
 (function () {
-  const { CONFIG, utils, storage, stats, ui } = window.DayFlow;
+  const { CONFIG, utils, storage, auth, stats, ui } = window.DayFlow;
 
-  let state = storage.loadState();
+  let currentUser = null;
+  let state = storage.createDefaultState();
+  let authMode = 'login';
   let activeFilter = 'all';
   let editingHabitId = null;
   let habitIdToDelete = null;
@@ -13,10 +15,115 @@
   let selectedAccent = CONFIG.ACCENT_OPTIONS[0].id;
 
   // =========================================================================
+  // AUTENTIKASI & SESI PERSISTEN
+  // =========================================================================
+  function setAuthMode(mode) {
+    authMode = mode;
+    const isRegister = mode === 'register';
+
+    const tabLogin = document.getElementById('authTabLogin');
+    const tabRegister = document.getElementById('authTabRegister');
+    const nameGroup = document.getElementById('authNameGroup');
+    const nameInput = document.getElementById('authNameInput');
+    const passwordInput = document.getElementById('authPasswordInput');
+    const submitBtn = document.getElementById('authSubmitBtn');
+
+    hideAuthError();
+
+    tabLogin.setAttribute('aria-pressed', String(!isRegister));
+    tabRegister.setAttribute('aria-pressed', String(isRegister));
+
+    if (isRegister) {
+      tabRegister.className = 'py-2 rounded-xl text-xs font-bold bg-white text-warm-text shadow-sm transition';
+      tabLogin.className = 'py-2 rounded-xl text-xs font-semibold text-warm-muted hover:text-warm-text transition';
+      nameGroup.classList.remove('hidden');
+      nameInput.required = true;
+      passwordInput.setAttribute('autocomplete', 'new-password');
+      submitBtn.textContent = 'Buat Akun & Mulai';
+    } else {
+      tabLogin.className = 'py-2 rounded-xl text-xs font-bold bg-white text-warm-text shadow-sm transition';
+      tabRegister.className = 'py-2 rounded-xl text-xs font-semibold text-warm-muted hover:text-warm-text transition';
+      nameGroup.classList.add('hidden');
+      nameInput.required = false;
+      passwordInput.setAttribute('autocomplete', 'current-password');
+      submitBtn.textContent = 'Masuk ke DayFlow';
+    }
+  }
+
+  function showAuthError(message) {
+    const box = document.getElementById('authErrorBox');
+    const text = document.getElementById('authErrorText');
+    text.textContent = message;
+    box.classList.remove('hidden');
+    box.classList.add('flex');
+    ui.refreshIcons();
+  }
+
+  function hideAuthError() {
+    const box = document.getElementById('authErrorBox');
+    box.classList.add('hidden');
+    box.classList.remove('flex');
+  }
+
+  function showAuthScreen() {
+    currentUser = null;
+    closeUserMenu();
+    closeHabitModal();
+    closeDeleteModal();
+    closeResetModal();
+
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('flex');
+
+    const authScreen = document.getElementById('authScreen');
+    authScreen.classList.remove('hidden');
+    authScreen.classList.add('flex');
+
+    document.getElementById('authForm').reset();
+    setAuthMode('login');
+    ui.refreshIcons();
+  }
+
+  function showAppForSession(session) {
+    currentUser = session;
+    state = storage.loadState(session.userId);
+    activeFilter = 'all';
+
+    document.getElementById('userAvatarInitials').textContent = auth.getInitials(session.name);
+    document.getElementById('userHeaderName').textContent = session.name;
+    document.getElementById('userMenuName').textContent = session.name;
+    document.getElementById('userMenuEmail').textContent = session.email;
+
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('flex');
+
+    const appShell = document.getElementById('appShell');
+    appShell.classList.remove('hidden');
+    appShell.classList.add('flex');
+
+    ui.renderAll(state, activeFilter);
+  }
+
+  function toggleUserMenu() {
+    const dropdown = document.getElementById('userMenuDropdown');
+    const btn = document.getElementById('userMenuBtn');
+    const isHidden = dropdown.classList.contains('hidden');
+    dropdown.classList.toggle('hidden', !isHidden);
+    btn.setAttribute('aria-expanded', String(isHidden));
+  }
+
+  function closeUserMenu() {
+    const dropdown = document.getElementById('userMenuDropdown');
+    const btn = document.getElementById('userMenuBtn');
+    if (dropdown) dropdown.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  // =========================================================================
   // HELPER
   // =========================================================================
   function commitAndRender() {
-    storage.saveState(state);
+    storage.saveState(state, currentUser ? currentUser.userId : null);
     ui.renderAll(state, activeFilter);
   }
 
@@ -332,11 +439,81 @@
       closeHabitModal();
       closeDeleteModal();
       closeResetModal();
+      closeUserMenu();
     }
   });
 
+  // Tutup dropdown akun saat klik di luar
+  document.addEventListener('click', (e) => {
+    const btn = document.getElementById('userMenuBtn');
+    const dropdown = document.getElementById('userMenuDropdown');
+    if (!btn || !dropdown || dropdown.classList.contains('hidden')) return;
+    if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+      closeUserMenu();
+    }
+  });
+
+  // Auth event listeners
+  document.getElementById('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('authTabRegister').addEventListener('click', () => setAuthMode('register'));
+
+  document.getElementById('togglePasswordBtn').addEventListener('click', () => {
+    const input = document.getElementById('authPasswordInput');
+    const icon = document.getElementById('togglePasswordIcon');
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    icon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+    ui.refreshIcons();
+  });
+
+  document.getElementById('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideAuthError();
+
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const name = document.getElementById('authNameInput').value;
+    const email = document.getElementById('authEmailInput').value;
+    const password = document.getElementById('authPasswordInput').value;
+
+    const prevText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Memproses...';
+
+    try {
+      const session =
+        authMode === 'register'
+          ? await auth.register({ name, email, password })
+          : await auth.login({ email, password });
+
+      showAppForSession(session);
+      ui.showToast(
+        authMode === 'register'
+          ? `Selamat datang di DayFlow, ${session.name}!`
+          : `Halo lagi, ${session.name}!`,
+        'emerald'
+      );
+    } catch (error) {
+      showAuthError(error.message || 'Gagal memproses akun. Silakan coba lagi.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevText;
+    }
+  });
+
+  document.getElementById('userMenuBtn').addEventListener('click', toggleUserMenu);
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    auth.logout();
+    showAuthScreen();
+    ui.showToast('Kamu sudah keluar. Data tetap aman tersimpan.', 'stone');
+  });
+
   // =========================================================================
-  // BOOTSTRAP
+  // BOOTSTRAP (Cek sesi tersimpan agar tidak perlu login ulang saat refresh)
   // =========================================================================
-  ui.renderAll(state, activeFilter);
+  const existingSession = auth.getSession();
+  if (existingSession) {
+    showAppForSession(existingSession);
+  } else {
+    showAuthScreen();
+  }
 })();

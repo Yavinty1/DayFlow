@@ -5,7 +5,10 @@
 window.DayFlow = window.DayFlow || {};
 
 DayFlow.CONFIG = {
-  STORAGE_KEY: 'dayflow_streak_tracker_v1',
+  STORAGE_KEY: 'dayflow_streak_tracker_v1', // Legacy key (dimigrasi otomatis ke akun pertama)
+  AUTH_USERS_KEY: 'dayflow_auth_users_v1',
+  AUTH_SESSION_KEY: 'dayflow_auth_session_v1',
+  USER_DATA_PREFIX: 'dayflow_user_data_v1_',
   FREEZE_QUOTA_MONTHLY: 8,
   TOTAL_DAYS: 30,
 
