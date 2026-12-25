@@ -70,7 +70,6 @@
     closeUserMenu();
     closeHabitModal();
     closeDeleteModal();
-    closeResetModal();
 
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('appShell').classList.remove('flex');
@@ -311,21 +310,6 @@
   }
 
   // =========================================================================
-  // MODAL: RESET DEMO
-  // =========================================================================
-  function openResetModal() {
-    const modal = document.getElementById('resetModal');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  }
-
-  function closeResetModal() {
-    const modal = document.getElementById('resetModal');
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-
-  // =========================================================================
   // EVENT LISTENERS
   // =========================================================================
   document.getElementById('closeBannerBtn').addEventListener('click', () => {
@@ -431,17 +415,6 @@
     }
   });
 
-  // Reset demo
-  document.getElementById('resetDemoBtn').addEventListener('click', openResetModal);
-  document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
-  document.getElementById('confirmResetBtn').addEventListener('click', () => {
-    state = storage.createDefaultState();
-    activeFilter = 'all';
-    closeResetModal();
-    commitAndRender();
-    ui.showToast('Data contoh DayFlow berhasil dipulihkan.', 'emerald');
-  });
-
   // Backup Ekspor / Impor JSON
   document.getElementById('exportBackupBtn').addEventListener('click', () => {
     storage.exportBackup(state);
@@ -469,13 +442,12 @@
   });
 
   // Tutup modal saat klik backdrop
-  ['habitModal', 'deleteModal', 'resetModal'].forEach((id) => {
+  ['habitModal', 'deleteModal'].forEach((id) => {
     const el = document.getElementById(id);
     el.addEventListener('click', (e) => {
       if (e.target.id === id) {
         if (id === 'habitModal') closeHabitModal();
         if (id === 'deleteModal') closeDeleteModal();
-        if (id === 'resetModal') closeResetModal();
       }
     });
   });
@@ -485,7 +457,6 @@
     if (e.key === 'Escape') {
       closeHabitModal();
       closeDeleteModal();
-      closeResetModal();
       closeUserMenu();
     }
   });

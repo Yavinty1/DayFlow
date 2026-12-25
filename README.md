@@ -17,6 +17,7 @@
   - Sesi login tersimpan persisten (`LOCAL`), jadi saat halaman di-refresh tidak perlu login ulang.
   - Setiap akun memiliki dokumen tersendiri di Firestore (`users/{uid}`) yang dilindungi `firestore.rules`.
   - **Fallback otomatis ke Mode Lokal**: sebelum `js/firebase-config.js` diisi, DayFlow tetap berjalan mulus memakai `localStorage` + hash SHA-256.
+- **Mulai Bersih + Panduan Awal**: Setiap akun/pengguna baru mulai dengan daftar kebiasaan kosong disertai tutorial 3 langkah cara menambahkan kebiasaan pertama.
 - **Backup JSON**: Dilengkapi tombol **Ekspor / Impor JSON** di footer untuk mencadangkan data kapan saja.
 
 ## Setup Firebase (Gratis)
@@ -29,7 +30,6 @@
    - **Build → Firestore Database → Create database** → pilih lokasi terdekat (misal `asia-southeast2` Jakarta).
    - Buka tab **Rules** di Firestore lalu tempel isi file `firestore.rules`, kemudian klik **Publish**.
 5. Commit dan `git push` ke GitHub supaya Vercel otomatis memperbarui web online kamu.
-- **Reset Demo Aman**: Dilengkapi modal konfirmasi sebelum mereset data ke contoh awal.
 
 ## Struktur File
 

@@ -122,20 +122,49 @@ DayFlow.ui = {
 
     if (habits.length === 0) {
       container.innerHTML = `
-        <div class="bg-white rounded-3xl border border-dashed border-warm-border p-10 text-center flex flex-col items-center gap-3 fade-up">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-6 h-6"></i>
+        <div class="bg-white rounded-3xl border border-dashed border-warm-border p-6 sm:p-8 flex flex-col items-center gap-6 fade-up">
+          <div class="flex flex-col items-center text-center gap-2 max-w-md">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-warm-text mt-1">Selamat datang di DayFlow!</h3>
+            <p class="text-xs sm:text-sm text-warm-muted leading-relaxed">
+              Belum ada kebiasaan yang tercatat. Ikuti panduan singkat di bawah untuk mulai membangun streak pertamamu.
+            </p>
           </div>
-          <div>
-            <p class="text-sm font-bold text-warm-text">Belum ada kebiasaan di DayFlow</p>
-            <p class="text-xs text-warm-muted mt-1">Tambahkan satu kebiasaan kecil untuk mulai membangun streak harianmu.</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-2xl text-left">
+            <div class="rounded-2xl bg-[#FAF9F6] border border-warm-border p-4 flex flex-col gap-2">
+              <span class="w-7 h-7 rounded-lg bg-stone-900 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+              <p class="text-xs font-bold text-warm-text">Klik "+ Kebiasaan Baru"</p>
+              <p class="text-[11px] text-warm-muted leading-relaxed">
+                Tekan tombol <strong>Kebiasaan Baru</strong> di pojok kanan atas atau tombol di bawah.
+              </p>
+            </div>
+
+            <div class="rounded-2xl bg-[#FAF9F6] border border-warm-border p-4 flex flex-col gap-2">
+              <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+              <p class="text-xs font-bold text-warm-text">Isi detail &amp; pilih ikon</p>
+              <p class="text-[11px] text-warm-muted leading-relaxed">
+                Tulis nama kebiasaan (misal: <em>Minum air 2L</em>), jadwal singkat, emoji, dan warna favoritmu.
+              </p>
+            </div>
+
+            <div class="rounded-2xl bg-[#FAF9F6] border border-warm-border p-4 flex flex-col gap-2">
+              <span class="w-7 h-7 rounded-lg bg-sky-500 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+              <p class="text-xs font-bold text-warm-text">Mulai check-in harian</p>
+              <p class="text-[11px] text-warm-muted leading-relaxed">
+                Klik <strong>Selesai</strong> untuk menambah streak, atau <strong>Freeze</strong> saat butuh istirahat tanpa memutus streak.
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
             data-action="open-new-modal"
-            class="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 hover:bg-stone-800 text-white transition active:scale-95"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-900 hover:bg-stone-800 text-white shadow-sm transition active:scale-95"
           >
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Tambah Kebiasaan Pertama</span>
           </button>
         </div>

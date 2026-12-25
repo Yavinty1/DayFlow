@@ -7,73 +7,10 @@ window.DayFlow = window.DayFlow || {};
 DayFlow.storage = {
   syncTimer: null,
 
-  buildDemoHabits() {
-    const dates = DayFlow.utils.getLastDateKeys();
-
-    const makeHistory = (doneIndices, freezeIndices) => {
-      const history = {};
-      dates.forEach((key, idx) => {
-        if (doneIndices.includes(idx)) {
-          history[key] = 'done';
-        } else if (freezeIndices.includes(idx)) {
-          history[key] = 'freeze';
-        }
-      });
-      return history;
-    };
-
-    return [
-      {
-        id: 'df-1',
-        name: 'Olahraga ringan 20 menit',
-        note: '20 menit • Pagi',
-        emoji: '🏃',
-        accent: 'emerald',
-        history: makeHistory(
-          [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 13, 14, 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 28],
-          [7, 20]
-        ),
-      },
-      {
-        id: 'df-2',
-        name: 'Baca buku 10 halaman',
-        note: '10 halaman • Malam',
-        emoji: '📚',
-        accent: 'indigo',
-        history: makeHistory(
-          [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 21, 22, 23, 25, 26, 27, 28, 29],
-          [13, 24]
-        ),
-      },
-      {
-        id: 'df-3',
-        name: 'Minum air 2L',
-        note: '8 gelas • Sepanjang hari',
-        emoji: '💧',
-        accent: 'teal',
-        history: makeHistory(
-          [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29],
-          [14]
-        ),
-      },
-      {
-        id: 'df-4',
-        name: 'Jurnal sebelum tidur',
-        note: '5 menit • Sebelum tidur',
-        emoji: '✍️',
-        accent: 'amber',
-        history: makeHistory(
-          [1, 2, 4, 5, 8, 9, 11, 12, 14, 16, 17, 19, 21, 22, 25, 26, 28],
-          [10]
-        ),
-      },
-    ];
-  },
-
   createDefaultState() {
     return {
       bannerClosed: false,
-      habits: this.buildDemoHabits(),
+      habits: [],
     };
   },
 

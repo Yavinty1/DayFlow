@@ -200,16 +200,6 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <button
-          id="resetDemoBtn"
-          type="button"
-          title="Kembalikan data contoh awal"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-warm-muted hover:text-warm-text border border-warm-border shadow-sm transition active:scale-95"
-        >
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Reset Demo</span>
-        </button>
-
-        <button
           id="openNewHabitModalBtn"
           type="button"
           class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 hover:bg-stone-800 text-white shadow-sm transition active:scale-95"
@@ -551,43 +541,6 @@
           class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
         >
           Hapus
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL: KONFIRMASI RESET DEMO                                          -->
-  <!-- ===================================================================== -->
-  <div
-    id="resetModal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="resetModalTitle"
-    class="hidden fixed inset-0 z-50 bg-stone-900/35 modal-backdrop items-center justify-center p-4"
-  >
-    <div class="modal-animate w-full max-w-xs bg-white rounded-3xl border border-warm-border shadow-2xl p-5 text-center flex flex-col gap-3">
-      <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
-      </div>
-      <div>
-        <h3 id="resetModalTitle" class="text-sm font-bold text-warm-text">Reset ke data demo?</h3>
-        <p class="text-xs text-warm-muted mt-1 leading-relaxed">Daftar kebiasaan saat ini akan diganti dengan data contoh DayFlow.</p>
-      </div>
-      <div class="flex gap-2 pt-1">
-        <button
-          id="cancelResetBtn"
-          type="button"
-          class="flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition"
-        >
-          Batal
-        </button>
-        <button
-          id="confirmResetBtn"
-          type="button"
-          class="flex-1 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition"
-        >
-          Reset
         </button>
       </div>
     </div>
