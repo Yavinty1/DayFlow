@@ -1,0 +1,125 @@
+/* ==========================================================================
+   DayFlow — Stylesheet Utama
+   Tema hangat, tenang, minimalis, dan ramah mata
+   ========================================================================== */
+
+:root {
+  --warm-bg: #FAF9F6;
+  --warm-card: #FFFFFF;
+  --warm-border: #E7E5E0;
+  --warm-empty: #F1F0EC;
+  --warm-empty-hover: #E5E3DD;
+  --warm-text: #292524;
+  --warm-muted: #78716C;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--warm-bg);
+  color: var(--warm-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grid 30 hari responsif: 10 kolom di HP (3 baris), 15 kolom di tablet/desktop (2 baris) */
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+@media (min-width: 640px) {
+  .day-grid {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+  }
+}
+
+/* Animasi lembut untuk kotak 30 hari */
+.day-cell {
+  transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.day-cell:hover {
+  transform: scale(1.16);
+  z-index: 10;
+}
+
+.day-cell:active {
+  transform: scale(0.92);
+}
+
+.day-cell:focus-visible {
+  outline: 2px solid #292524;
+  outline-offset: 2px;
+  z-index: 10;
+}
+
+/* Kartu kebiasaan subtle hover */
+.habit-card {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.habit-card:hover {
+  border-color: #D6D3CB;
+  box-shadow: 0 8px 24px -16px rgba(41, 37, 36, 0.18);
+}
+
+/* Animasi modal */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-animate {
+  animation: modalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animasi kartu masuk lembut saat render awal / tambah item */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fadeUp 0.24s ease;
+}
+
+/* Toast transition */
+.toast-container {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+/* Backdrop blur fallback untuk modal */
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Scrollbar filter horizontal di layar kecil */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
