@@ -15,6 +15,92 @@
   let selectedAccent = CONFIG.ACCENT_OPTIONS[0].id;
 
   // =========================================================================
+  // TEMA (DARK MODE / LIGHT MODE)
+  // =========================================================================
+  function isDarkMode() {
+    return document.documentElement.classList.contains('dark');
+  }
+
+  function syncThemeUI() {
+    const dark = isDarkMode();
+
+    document.querySelectorAll('.theme-icon-moon').forEach((el) => {
+      el.classList.toggle('hidden', dark);
+    });
+    document.querySelectorAll('.theme-icon-sun').forEach((el) => {
+      el.classList.toggle('hidden', !dark);
+    });
+
+    const sw = document.getElementById('settingsThemeSwitch');
+    const knob = document.getElementById('settingsThemeKnob');
+    if (sw && knob) {
+      sw.setAttribute('aria-checked', String(dark));
+      sw.className = `relative w-11 h-6 rounded-full transition-colors shrink-0 ${
+        dark ? 'bg-emerald-500' : 'bg-stone-300'
+      }`;
+      knob.style.transform = dark ? 'translateX(20px)' : 'translateX(0)';
+    }
+  }
+
+  function setTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    try {
+      localStorage.setItem(CONFIG.THEME_KEY, dark ? 'dark' : 'light');
+    } catch (e) {
+      // Abaikan error storage
+    }
+    syncThemeUI();
+  }
+
+  function toggleTheme() {
+    const nextDark = !isDarkMode();
+    setTheme(nextDark);
+    ui.showToast(nextDark ? 'Mode gelap aktif.' : 'Mode terang aktif.', 'stone');
+  }
+
+  // =========================================================================
+  // PENGATURAN, EDIT PROFIL & HAPUS AKUN
+  // =========================================================================
+  function syncUserProfileUI(session) {
+    document.getElementById('userAvatarInitials').textContent = auth.getInitials(session.name);
+    document.getElementById('userHeaderName').textContent = session.name;
+    document.getElementById('userMenuName').textContent = session.name;
+    document.getElementById('userMenuEmail').textContent = session.email;
+  }
+
+  function openSettingsModal() {
+    if (!currentUser) return;
+    closeUserMenu();
+    syncThemeUI();
+    document.getElementById('profileNameInput').value = currentUser.name;
+    document.getElementById('profileEmailReadonly').value = currentUser.email;
+
+    const modal = document.getElementById('settingsModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    ui.refreshIcons();
+  }
+
+  function closeSettingsModal() {
+    const modal = document.getElementById('settingsModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  function openDeleteAccountModal() {
+    const modal = document.getElementById('deleteAccountModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    ui.refreshIcons();
+  }
+
+  function closeDeleteAccountModal() {
+    const modal = document.getElementById('deleteAccountModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  // =========================================================================
   // AUTENTIKASI & SESI PERSISTEN
   // =========================================================================
   function setAuthMode(mode) {
@@ -70,6 +156,8 @@
     closeUserMenu();
     closeHabitModal();
     closeDeleteModal();
+    closeSettingsModal();
+    closeDeleteAccountModal();
 
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('appShell').classList.remove('flex');
@@ -123,10 +211,7 @@
     currentUser = session;
     activeFilter = 'all';
 
-    document.getElementById('userAvatarInitials').textContent = auth.getInitials(session.name);
-    document.getElementById('userHeaderName').textContent = session.name;
-    document.getElementById('userMenuName').textContent = session.name;
-    document.getElementById('userMenuEmail').textContent = session.email;
+    syncUserProfileUI(session);
 
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('authScreen').classList.remove('flex');
@@ -442,12 +527,14 @@
   });
 
   // Tutup modal saat klik backdrop
-  ['habitModal', 'deleteModal'].forEach((id) => {
+  ['habitModal', 'deleteModal', 'settingsModal', 'deleteAccountModal'].forEach((id) => {
     const el = document.getElementById(id);
     el.addEventListener('click', (e) => {
       if (e.target.id === id) {
         if (id === 'habitModal') closeHabitModal();
         if (id === 'deleteModal') closeDeleteModal();
+        if (id === 'settingsModal') closeSettingsModal();
+        if (id === 'deleteAccountModal') closeDeleteAccountModal();
       }
     });
   });
@@ -457,7 +544,61 @@
     if (e.key === 'Escape') {
       closeHabitModal();
       closeDeleteModal();
+      closeSettingsModal();
+      closeDeleteAccountModal();
       closeUserMenu();
+    }
+  });
+
+  // Dark Mode toggle
+  document.getElementById('headerThemeToggleBtn').addEventListener('click', toggleTheme);
+  document.getElementById('settingsThemeSwitch').addEventListener('click', toggleTheme);
+
+  // Settings modal events
+  document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+  document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettingsModal);
+
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('profileNameInput');
+    const saveBtn = document.getElementById('saveProfileBtn');
+    const prevText = saveBtn.textContent;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Menyimpan...';
+
+    try {
+      const updated = await auth.updateProfile(input.value);
+      currentUser = updated;
+      syncUserProfileUI(updated);
+      ui.showToast('Profil berhasil diperbarui!', 'emerald');
+    } catch (error) {
+      ui.showToast(error.message || 'Gagal memperbarui profil.', 'amber');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = prevText;
+    }
+  });
+
+  // Hapus akun events
+  document.getElementById('openDeleteAccountModalBtn').addEventListener('click', openDeleteAccountModal);
+  document.getElementById('cancelDeleteAccountBtn').addEventListener('click', closeDeleteAccountModal);
+  document.getElementById('confirmDeleteAccountBtn').addEventListener('click', async () => {
+    const confirmBtn = document.getElementById('confirmDeleteAccountBtn');
+    const prevText = confirmBtn.textContent;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Menghapus...';
+
+    try {
+      await auth.deleteAccount();
+      showAuthScreen();
+      ui.showToast('Akun kamu berhasil dihapus.', 'stone');
+    } catch (error) {
+      closeDeleteAccountModal();
+      ui.showToast(error.message || 'Gagal menghapus akun.', 'amber');
+    } finally {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = prevText;
     }
   });
 
@@ -530,6 +671,7 @@
   // =========================================================================
   // BOOTSTRAP (Pantau sesi Firebase / lokal agar tidak perlu login ulang)
   // =========================================================================
+  syncThemeUI();
   updateAuthStorageNote();
   updateSyncStatus(auth.isCloudMode() ? 'synced' : 'local');
 

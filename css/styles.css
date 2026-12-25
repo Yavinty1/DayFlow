@@ -140,3 +140,155 @@ body {
   animation: popIn 0.14s ease-out;
   transform-origin: top right;
 }
+
+/* ==========================================================================
+   Dark Mode (Hangat & Nyaman di Mata)
+   ========================================================================== */
+html.dark {
+  --warm-bg: #141413;
+  --warm-card: #1E1D1B;
+  --warm-border: #302E2A;
+  --warm-empty: #2A2925;
+  --warm-empty-hover: #383631;
+  --warm-text: #F5F5F4;
+  --warm-muted: #A8A29E;
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: var(--warm-bg);
+  color: var(--warm-text);
+}
+
+html.dark header {
+  background-color: rgba(20, 20, 19, 0.88) !important;
+  border-color: var(--warm-border) !important;
+}
+
+html.dark footer {
+  background-color: rgba(24, 24, 22, 0.75) !important;
+  border-color: var(--warm-border) !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/60 {
+  background-color: var(--warm-card) !important;
+}
+
+html.dark .bg-\[\#FAF9F6\] {
+  background-color: var(--warm-bg) !important;
+}
+
+html.dark .bg-warm-empty {
+  background-color: var(--warm-empty) !important;
+}
+
+html.dark .bg-warm-empty:hover {
+  background-color: var(--warm-empty-hover) !important;
+}
+
+html.dark .border-warm-border,
+html.dark .border-warm-border\/80 {
+  border-color: var(--warm-border) !important;
+}
+
+html.dark .text-warm-text,
+html.dark .text-stone-700,
+html.dark .text-stone-600 {
+  color: var(--warm-text) !important;
+}
+
+html.dark .text-warm-muted,
+html.dark .text-stone-500 {
+  color: var(--warm-muted) !important;
+}
+
+html.dark .bg-stone-100 {
+  background-color: #292724 !important;
+}
+
+html.dark .bg-stone-200\/70 {
+  background-color: #32302B !important;
+}
+
+html.dark .hover\:bg-stone-50:hover,
+html.dark .hover\:bg-stone-100:hover,
+html.dark .hover\:bg-stone-200:hover {
+  background-color: #32302B !important;
+}
+
+html.dark .bg-stone-900 {
+  background-color: #F5F5F4 !important;
+  color: #1C1917 !important;
+}
+
+html.dark .hover\:bg-stone-800:hover {
+  background-color: #E7E5E4 !important;
+}
+
+html.dark .habit-card:hover {
+  border-color: #44403C;
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.55);
+}
+
+html.dark #principleBanner {
+  background-color: rgba(14, 116, 144, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+
+html.dark #principleBanner .text-sky-900,
+html.dark #principleBanner .text-sky-950 {
+  color: #E0F2FE !important;
+}
+
+html.dark #principleBanner .text-sky-800\/90 {
+  color: #BAE6FD !important;
+}
+
+html.dark #principleBanner .bg-sky-100 {
+  background-color: rgba(56, 189, 248, 0.2) !important;
+  color: #7DD3FC !important;
+}
+
+html.dark input {
+  background-color: #161513 !important;
+  border-color: var(--warm-border) !important;
+  color: var(--warm-text) !important;
+}
+
+html.dark input::placeholder {
+  color: #78716C !important;
+}
+
+html.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+html.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.2) !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.14) !important;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+
+html.dark .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+}
+
+html.dark #toast > div {
+  background-color: #292524 !important;
+  border: 1px solid #44403C;
+}

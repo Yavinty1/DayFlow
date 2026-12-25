@@ -78,6 +78,7 @@ DayFlow.auth = {
       'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
       'auth/network-request-failed': 'Koneksi internet bermasalah. Coba lagi.',
       'auth/operation-not-allowed': 'Login Email/Password belum diaktifkan di Firebase Console.',
+      'auth/requires-recent-login': 'Demi keamanan, silakan keluar lalu masuk kembali sebelum menghapus akun.',
     };
     return map[code] || (error && error.message) || 'Terjadi kesalahan autentikasi.';
   },
@@ -279,6 +280,89 @@ DayFlow.auth = {
     }
 
     return this.saveSession(user);
+  },
+
+  async updateProfile(newName) {
+    const cleanName = String(newName || '').trim().slice(0, 40);
+    if (cleanName.length < 2) {
+      throw new Error('Nama minimal 2 karakter.');
+    }
+
+    // Mode Firebase Auth + Firestore
+    if (this.isCloudMode()) {
+      try {
+        const fbAuth = DayFlow.firebase.getAuth();
+        const user = fbAuth && fbAuth.currentUser;
+        if (!user) throw new Error('Sesi tidak ditemukan. Silakan masuk kembali.');
+
+        await user.updateProfile({ displayName: cleanName });
+
+        const db = DayFlow.firebase.getDb();
+        if (db) {
+          await db.collection('users').doc(user.uid).set(
+            { profile: { name: cleanName, email: user.email || '' }, updatedAt: new Date().toISOString() },
+            { merge: true }
+          );
+        }
+
+        return this.formatFirebaseUser(user, cleanName);
+      } catch (error) {
+        throw new Error(this.mapFirebaseError(error));
+      }
+    }
+
+    // Fallback Mode Lokal
+    const session = this.getSession();
+    if (!session) throw new Error('Sesi tidak ditemukan. Silakan masuk kembali.');
+
+    const users = this.getUsers();
+    const user = users.find((u) => u.id === session.userId);
+    if (!user) throw new Error('Akun tidak ditemukan.');
+
+    user.name = cleanName;
+    this.saveUsers(users);
+    return this.saveSession(user);
+  },
+
+  async deleteAccount() {
+    // Mode Firebase Auth + Firestore
+    if (this.isCloudMode()) {
+      try {
+        const fbAuth = DayFlow.firebase.getAuth();
+        const user = fbAuth && fbAuth.currentUser;
+        if (!user) throw new Error('Sesi tidak ditemukan. Silakan masuk kembali.');
+
+        const uid = user.uid;
+        const db = DayFlow.firebase.getDb();
+        if (db) {
+          await db.collection('users').doc(uid).delete().catch(() => {});
+        }
+
+        await user.delete();
+        try {
+          localStorage.removeItem(DayFlow.storage.getStorageKey(uid));
+        } catch (e) {
+          // Abaikan
+        }
+        return;
+      } catch (error) {
+        throw new Error(this.mapFirebaseError(error));
+      }
+    }
+
+    // Fallback Mode Lokal
+    const session = this.getSession();
+    if (!session) return;
+
+    const users = this.getUsers().filter((u) => u.id !== session.userId);
+    this.saveUsers(users);
+
+    try {
+      localStorage.removeItem(DayFlow.storage.getStorageKey(session.userId));
+    } catch (error) {
+      // Abaikan
+    }
+    this.logout();
   },
 
   getInitials(name = '') {

@@ -9,6 +9,7 @@ DayFlow.CONFIG = {
   AUTH_USERS_KEY: 'dayflow_auth_users_v1',
   AUTH_SESSION_KEY: 'dayflow_auth_session_v1',
   USER_DATA_PREFIX: 'dayflow_user_data_v1_',
+  THEME_KEY: 'dayflow_theme_v1',
   FREEZE_QUOTA_MONTHLY: 8,
   TOTAL_DAYS: 30,
 

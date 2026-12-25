@@ -39,6 +39,17 @@
     };
   </script>
 
+  <!-- Terapkan tema gelap sebelum render agar tidak berkedip putih -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('dayflow_theme_v1') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- Stylesheet Lokal -->
   <link rel="stylesheet" href="css/styles.css" />
 </head>
@@ -199,6 +210,18 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <!-- Toggle Dark Mode -->
+        <button
+          id="headerThemeToggleBtn"
+          type="button"
+          title="Ganti tema gelap / terang"
+          aria-label="Ganti tema gelap atau terang"
+          class="w-9 h-9 rounded-xl bg-white hover:bg-stone-50 text-warm-muted hover:text-warm-text border border-warm-border shadow-sm flex items-center justify-center transition active:scale-95"
+        >
+          <i data-lucide="moon" class="w-4 h-4 theme-icon-moon"></i>
+          <i data-lucide="sun" class="w-4 h-4 theme-icon-sun hidden"></i>
+        </button>
+
         <button
           id="openNewHabitModalBtn"
           type="button"
@@ -234,6 +257,14 @@
               <p id="userMenuName" class="text-xs font-bold text-warm-text truncate">Pengguna</p>
               <p id="userMenuEmail" class="text-[11px] text-warm-muted truncate">email@contoh.com</p>
             </div>
+            <button
+              id="openSettingsBtn"
+              type="button"
+              class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-warm-text hover:bg-stone-100 transition mb-0.5"
+            >
+              <i data-lucide="settings" class="w-3.5 h-3.5 text-warm-muted"></i>
+              <span>Pengaturan</span>
+            </button>
             <button
               id="logoutBtn"
               type="button"
@@ -541,6 +572,146 @@
           class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
         >
           Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: PENGATURAN (DARK MODE, EDIT PROFIL, HAPUS AKUN)                -->
+  <!-- ===================================================================== -->
+  <div
+    id="settingsModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settingsModalTitle"
+    class="hidden fixed inset-0 z-50 bg-stone-900/35 modal-backdrop items-center justify-center p-4"
+  >
+    <div class="modal-animate w-full max-w-md bg-white rounded-3xl border border-warm-border shadow-2xl p-6 flex flex-col gap-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="settingsModalTitle" class="text-base font-extrabold text-warm-text">Pengaturan</h3>
+          <p class="text-xs text-warm-muted mt-0.5">Kelola tampilan, profil, dan akun DayFlow kamu.</p>
+        </div>
+        <button
+          id="closeSettingsModalBtn"
+          type="button"
+          aria-label="Tutup pengaturan"
+          class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 transition"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Bagian Tampilan / Dark Mode -->
+      <div class="rounded-2xl bg-[#FAF9F6] border border-warm-border p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-stone-100 text-warm-text flex items-center justify-center shrink-0">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-warm-text">Mode Gelap (Dark Mode)</p>
+            <p class="text-[11px] text-warm-muted">Lebih nyaman dipakai saat malam hari.</p>
+          </div>
+        </div>
+        <button
+          id="settingsThemeSwitch"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="Aktifkan mode gelap"
+          class="relative w-11 h-6 rounded-full bg-stone-300 transition-colors shrink-0"
+        >
+          <span id="settingsThemeKnob" class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+
+      <!-- Bagian Edit Profil -->
+      <form id="profileForm" class="flex flex-col gap-3 border-t border-warm-border pt-4">
+        <p class="text-xs font-bold text-warm-text">Edit Profil</p>
+        <div>
+          <label for="profileNameInput" class="block text-[11px] font-semibold text-warm-muted mb-1">Nama Lengkap</label>
+          <input
+            id="profileNameInput"
+            type="text"
+            maxlength="40"
+            required
+            placeholder="Nama kamu"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-warm-border bg-[#FAF9F6] text-sm text-warm-text focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition"
+          />
+        </div>
+        <div>
+          <label for="profileEmailReadonly" class="block text-[11px] font-semibold text-warm-muted mb-1">Email</label>
+          <input
+            id="profileEmailReadonly"
+            type="email"
+            disabled
+            class="w-full px-3.5 py-2.5 rounded-xl border border-warm-border bg-stone-100 text-sm text-warm-muted cursor-not-allowed"
+          />
+        </div>
+        <button
+          id="saveProfileBtn"
+          type="submit"
+          class="self-end px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold shadow-sm transition active:scale-95"
+        >
+          Simpan Profil
+        </button>
+      </form>
+
+      <!-- Bagian Hapus Akun -->
+      <div class="border-t border-warm-border pt-4 flex flex-col gap-2.5">
+        <p class="text-xs font-bold text-rose-600">Zona Berbahaya</p>
+        <div class="rounded-2xl bg-rose-50 border border-rose-200/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-rose-700">Hapus Akun</p>
+            <p class="text-[11px] text-rose-600/90 mt-0.5">Menghapus akun &amp; semua riwayat streak secara permanen.</p>
+          </div>
+          <button
+            id="openDeleteAccountModalBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition active:scale-95 shrink-0"
+          >
+            Hapus Akun
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: KONFIRMASI HAPUS AKUN                                          -->
+  <!-- ===================================================================== -->
+  <div
+    id="deleteAccountModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteAccountModalTitle"
+    class="hidden fixed inset-0 z-[60] bg-stone-900/45 modal-backdrop items-center justify-center p-4"
+  >
+    <div class="modal-animate w-full max-w-xs bg-white rounded-3xl border border-warm-border shadow-2xl p-5 text-center flex flex-col gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
+        <i data-lucide="user-x" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h3 id="deleteAccountModalTitle" class="text-sm font-bold text-warm-text">Yakin hapus akun?</h3>
+        <p class="text-xs text-warm-muted mt-1 leading-relaxed">
+          Akun dan seluruh kebiasaan serta streak kamu akan dihapus permanen dan tidak bisa dikembalikan.
+        </p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button
+          id="cancelDeleteAccountBtn"
+          type="button"
+          class="flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition"
+        >
+          Batal
+        </button>
+        <button
+          id="confirmDeleteAccountBtn"
+          type="button"
+          class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
+        >
+          Ya, Hapus
         </button>
       </div>
     </div>
