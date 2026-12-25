@@ -1,13 +1,12 @@
 /* ==========================================================================
-   DayFlow — Manajemen Penyimpanan Lokal & Data Demo
+   DayFlow — Manajemen Penyimpanan (Cloud Firestore + Cache localStorage)
    ========================================================================== */
 
 window.DayFlow = window.DayFlow || {};
 
 DayFlow.storage = {
-  /**
-   * Membuat data awal realistis dengan kombinasi Selesai, Freeze Day, dan Kosong.
-   */
+  syncTimer: null,
+
   buildDemoHabits() {
     const dates = DayFlow.utils.getLastDateKeys();
 
@@ -85,9 +84,6 @@ DayFlow.storage = {
     return DayFlow.CONFIG.STORAGE_KEY;
   },
 
-  /**
-   * Memindahkan data lama (sebelum sistem login) ke akun pertama yang mendaftar.
-   */
   migrateLegacyDataToUser(userId) {
     try {
       const targetKey = this.getStorageKey(userId);
@@ -106,26 +102,27 @@ DayFlow.storage = {
     }
   },
 
-  loadState(userId = null) {
+  sanitizeState(parsed) {
+    if (!parsed || !Array.isArray(parsed.habits)) {
+      return this.createDefaultState();
+    }
+    return {
+      bannerClosed: Boolean(parsed.bannerClosed),
+      habits: parsed.habits.filter((h) => h && typeof h.id === 'string' && typeof h.name === 'string'),
+    };
+  },
+
+  loadStateLocal(userId = null) {
     try {
       const raw = localStorage.getItem(this.getStorageKey(userId));
       if (!raw) return this.createDefaultState();
-
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.habits)) {
-        return this.createDefaultState();
-      }
-
-      return {
-        bannerClosed: Boolean(parsed.bannerClosed),
-        habits: parsed.habits.filter((h) => h && typeof h.id === 'string' && typeof h.name === 'string'),
-      };
+      return this.sanitizeState(JSON.parse(raw));
     } catch (error) {
       return this.createDefaultState();
     }
   },
 
-  saveState(state, userId = null) {
+  saveStateLocal(state, userId = null) {
     try {
       localStorage.setItem(this.getStorageKey(userId), JSON.stringify(state));
     } catch (error) {
@@ -134,8 +131,74 @@ DayFlow.storage = {
   },
 
   /**
-   * Ekspor state ke file JSON agar pengguna bisa mencadangkan streak mereka.
+   * Memuat data dari Cloud Firestore jika Firebase aktif.
+   * Jika dokumen belum ada, buat dengan data awal default.
    */
+  async loadState(userId = null) {
+    const db = DayFlow.firebase && DayFlow.firebase.getDb();
+    if (!db || !userId) {
+      return this.loadStateLocal(userId);
+    }
+
+    try {
+      const docRef = db.collection('users').doc(userId);
+      const snap = await docRef.get();
+
+      if (snap.exists) {
+        const remoteState = this.sanitizeState(snap.data());
+        this.saveStateLocal(remoteState, userId);
+        return remoteState;
+      }
+
+      // Pengguna baru di Firestore: gunakan cache lokal jika ada atau data demo
+      const initial = this.loadStateLocal(userId);
+      await this.saveStateRemote(initial, userId);
+      return initial;
+    } catch (error) {
+      console.warn('DayFlow: gagal memuat dari Firestore, memakai cache lokal.', error);
+      return this.loadStateLocal(userId);
+    }
+  },
+
+  async saveStateRemote(state, userId, profile = null) {
+    const db = DayFlow.firebase && DayFlow.firebase.getDb();
+    if (!db || !userId) return;
+
+    const payload = {
+      bannerClosed: Boolean(state.bannerClosed),
+      habits: state.habits,
+      updatedAt: new Date().toISOString(),
+    };
+    if (profile) {
+      payload.profile = profile;
+    }
+
+    await db.collection('users').doc(userId).set(payload, { merge: true });
+  },
+
+  /**
+   * Menyimpan ke localStorage secara instan, lalu sinkron ke Firestore (debounce 350ms).
+   */
+  saveState(state, userId = null, onSyncStatus = null) {
+    this.saveStateLocal(state, userId);
+
+    const db = DayFlow.firebase && DayFlow.firebase.getDb();
+    if (!db || !userId) return;
+
+    if (typeof onSyncStatus === 'function') onSyncStatus('saving');
+
+    if (this.syncTimer) clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(async () => {
+      try {
+        await this.saveStateRemote(state, userId);
+        if (typeof onSyncStatus === 'function') onSyncStatus('synced');
+      } catch (error) {
+        console.warn('DayFlow: gagal sinkron ke Firestore.', error);
+        if (typeof onSyncStatus === 'function') onSyncStatus('error');
+      }
+    }, 350);
+  },
+
   exportBackup(state) {
     const payload = {
       app: 'DayFlow',
@@ -159,9 +222,6 @@ DayFlow.storage = {
     URL.revokeObjectURL(url);
   },
 
-  /**
-   * Validasi hasil parse file JSON backup sebelum diterapkan.
-   */
   parseBackup(rawText) {
     const parsed = JSON.parse(rawText);
     const candidate = parsed && parsed.data ? parsed.data : parsed;

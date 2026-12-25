@@ -84,9 +84,44 @@
     ui.refreshIcons();
   }
 
-  function showAppForSession(session) {
+  function updateSyncStatus(status) {
+    const dot = document.getElementById('syncStatusDot');
+    const text = document.getElementById('syncStatusText');
+    const badge = document.getElementById('syncStatusBadge');
+    if (!dot || !text || !badge) return;
+
+    if (!auth.isCloudMode()) {
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-stone-400';
+      text.textContent = 'Mode Lokal';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-stone-100 text-stone-600';
+      return;
+    }
+
+    if (status === 'saving') {
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+      text.textContent = 'Menyimpan...';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700';
+    } else if (status === 'error') {
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+      text.textContent = 'Offline (Cache)';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700';
+    } else {
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+      text.textContent = 'Firebase Sync';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700';
+    }
+  }
+
+  function updateAuthStorageNote() {
+    const note = document.getElementById('authStorageNote');
+    if (!note) return;
+    note.textContent = auth.isCloudMode()
+      ? 'Terhubung ke Firebase. Akun & streak tersinkron antar perangkat dan tetap login saat refresh.'
+      : 'Mode lokal aktif (firebase-config.js belum diisi). Sesi tetap tersimpan di browser ini saat refresh.';
+  }
+
+  async function showAppForSession(session) {
     currentUser = session;
-    state = storage.loadState(session.userId);
     activeFilter = 'all';
 
     document.getElementById('userAvatarInitials').textContent = auth.getInitials(session.name);
@@ -101,7 +136,19 @@
     appShell.classList.remove('hidden');
     appShell.classList.add('flex');
 
+    // Tampilkan data cache lokal dulu supaya instan, lalu sinkron dari Firestore
+    state = storage.loadStateLocal(session.userId);
+    updateSyncStatus(auth.isCloudMode() ? 'saving' : 'local');
     ui.renderAll(state, activeFilter);
+
+    if (auth.isCloudMode()) {
+      const remoteState = await storage.loadState(session.userId);
+      if (currentUser && currentUser.userId === session.userId) {
+        state = remoteState;
+        updateSyncStatus('synced');
+        ui.renderAll(state, activeFilter);
+      }
+    }
   }
 
   function toggleUserMenu() {
@@ -123,7 +170,7 @@
   // HELPER
   // =========================================================================
   function commitAndRender() {
-    storage.saveState(state, currentUser ? currentUser.userId : null);
+    storage.saveState(state, currentUser ? currentUser.userId : null, updateSyncStatus);
     ui.renderAll(state, activeFilter);
   }
 
@@ -478,6 +525,7 @@
     const prevText = submitBtn.textContent;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Memproses...';
+    authBusy = true;
 
     try {
       const session =
@@ -485,7 +533,7 @@
           ? await auth.register({ name, email, password })
           : await auth.login({ email, password });
 
-      showAppForSession(session);
+      await showAppForSession(session);
       ui.showToast(
         authMode === 'register'
           ? `Selamat datang di DayFlow, ${session.name}!`
@@ -495,25 +543,34 @@
     } catch (error) {
       showAuthError(error.message || 'Gagal memproses akun. Silakan coba lagi.');
     } finally {
+      authBusy = false;
       submitBtn.disabled = false;
       submitBtn.textContent = prevText;
     }
   });
 
   document.getElementById('userMenuBtn').addEventListener('click', toggleUserMenu);
-  document.getElementById('logoutBtn').addEventListener('click', () => {
-    auth.logout();
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await auth.logout();
     showAuthScreen();
     ui.showToast('Kamu sudah keluar. Data tetap aman tersimpan.', 'stone');
   });
 
   // =========================================================================
-  // BOOTSTRAP (Cek sesi tersimpan agar tidak perlu login ulang saat refresh)
+  // BOOTSTRAP (Pantau sesi Firebase / lokal agar tidak perlu login ulang)
   // =========================================================================
-  const existingSession = auth.getSession();
-  if (existingSession) {
-    showAppForSession(existingSession);
-  } else {
-    showAuthScreen();
-  }
+  updateAuthStorageNote();
+  updateSyncStatus(auth.isCloudMode() ? 'synced' : 'local');
+
+  let authBusy = false;
+  auth.observeSession((session) => {
+    if (authBusy) return;
+    if (session) {
+      if (!currentUser || currentUser.userId !== session.userId) {
+        showAppForSession(session);
+      }
+    } else {
+      showAuthScreen();
+    }
+  });
 })();

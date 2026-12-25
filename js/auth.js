@@ -1,12 +1,18 @@
 /* ==========================================================================
-   DayFlow — Autentikasi Lokal & Sesi Persisten
-   Menyimpan akun & sesi di localStorage agar tidak perlu login ulang saat refresh.
-   Catatan: Password disimpan sebagai hash (SHA-256 + salt), bukan teks asli.
+   DayFlow — Autentikasi (Firebase Auth + Fallback Lokal)
+   - Jika js/firebase-config.js sudah diisi -> memakai Firebase Auth (Email/Password)
+     dengan sesi persisten LOCAL dan sinkronisasi Cloud Firestore.
+   - Jika belum diisi -> otomatis memakai autentikasi lokal (SHA-256 + localStorage)
+     agar aplikasi tetap berjalan tanpa error.
    ========================================================================== */
 
 window.DayFlow = window.DayFlow || {};
 
 DayFlow.auth = {
+  isCloudMode() {
+    return Boolean(DayFlow.firebase && DayFlow.firebase.isEnabled());
+  },
+
   getUsers() {
     try {
       const raw = localStorage.getItem(DayFlow.CONFIG.AUTH_USERS_KEY);
@@ -39,10 +45,6 @@ DayFlow.auth = {
     return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
   },
 
-  /**
-   * Hash password memakai Web Crypto API (SHA-256) dengan fallback ringan
-   * jika dijalankan pada context non-secure yang tidak menyediakan crypto.subtle.
-   */
   async hashPassword(password, salt) {
     const input = `${salt}:${password}`;
 
@@ -52,7 +54,6 @@ DayFlow.auth = {
       return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // Fallback deterministik jika crypto.subtle tidak tersedia (misal file:// di beberapa browser lama)
     let h1 = 0xdeadbeef ^ input.length;
     let h2 = 0x41c6ce57 ^ input.length;
     for (let i = 0; i < input.length; i++) {
@@ -65,11 +66,43 @@ DayFlow.auth = {
     return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
   },
 
+  mapFirebaseError(error) {
+    const code = error && error.code ? error.code : '';
+    const map = {
+      'auth/email-already-in-use': 'Email ini sudah terdaftar. Silakan masuk.',
+      'auth/invalid-email': 'Format email tidak valid.',
+      'auth/weak-password': 'Password terlalu lemah (minimal 6 karakter).',
+      'auth/user-not-found': 'Akun dengan email ini belum terdaftar.',
+      'auth/wrong-password': 'Password salah. Silakan coba lagi.',
+      'auth/invalid-credential': 'Email atau password salah. Silakan periksa kembali.',
+      'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+      'auth/network-request-failed': 'Koneksi internet bermasalah. Coba lagi.',
+      'auth/operation-not-allowed': 'Login Email/Password belum diaktifkan di Firebase Console.',
+    };
+    return map[code] || (error && error.message) || 'Terjadi kesalahan autentikasi.';
+  },
+
+  formatFirebaseUser(fbUser, fallbackName = '') {
+    const name =
+      (fbUser.displayName && fbUser.displayName.trim()) ||
+      (fallbackName && fallbackName.trim()) ||
+      (fbUser.email ? fbUser.email.split('@')[0] : 'Pengguna');
+
+    return {
+      userId: fbUser.uid,
+      name,
+      email: fbUser.email || '',
+      mode: 'firebase',
+      loggedInAt: new Date().toISOString(),
+    };
+  },
+
   saveSession(user) {
     const session = {
       userId: user.id,
       name: user.name,
       email: user.email,
+      mode: 'local',
       loggedInAt: new Date().toISOString(),
     };
     try {
@@ -81,13 +114,20 @@ DayFlow.auth = {
   },
 
   getSession() {
+    if (this.isCloudMode()) {
+      const fbAuth = DayFlow.firebase.getAuth();
+      if (fbAuth && fbAuth.currentUser) {
+        return this.formatFirebaseUser(fbAuth.currentUser);
+      }
+      return null;
+    }
+
     try {
       const raw = localStorage.getItem(DayFlow.CONFIG.AUTH_SESSION_KEY);
       if (!raw) return null;
       const session = JSON.parse(raw);
       if (!session || !session.userId) return null;
 
-      // Pastikan akun masih ada di daftar pengguna
       const user = this.getUsers().find((u) => u.id === session.userId);
       if (!user) {
         this.logout();
@@ -98,6 +138,7 @@ DayFlow.auth = {
         userId: user.id,
         name: user.name,
         email: user.email,
+        mode: 'local',
         loggedInAt: session.loggedInAt,
       };
     } catch (error) {
@@ -105,7 +146,34 @@ DayFlow.auth = {
     }
   },
 
-  logout() {
+  /**
+   * Mendengarkan status sesi saat halaman pertama kali dimuat atau berubah.
+   */
+  observeSession(callback) {
+    if (this.isCloudMode()) {
+      const fbAuth = DayFlow.firebase.getAuth();
+      return fbAuth.onAuthStateChanged((fbUser) => {
+        if (fbUser) {
+          callback(this.formatFirebaseUser(fbUser));
+        } else {
+          callback(null);
+        }
+      });
+    }
+
+    callback(this.getSession());
+    return () => {};
+  },
+
+  async logout() {
+    if (this.isCloudMode()) {
+      const fbAuth = DayFlow.firebase.getAuth();
+      if (fbAuth) {
+        await fbAuth.signOut();
+      }
+      return;
+    }
+
     try {
       localStorage.removeItem(DayFlow.CONFIG.AUTH_SESSION_KEY);
     } catch (error) {
@@ -128,6 +196,29 @@ DayFlow.auth = {
       throw new Error('Password minimal 6 karakter.');
     }
 
+    // Mode Firebase Auth
+    if (this.isCloudMode()) {
+      try {
+        const fbAuth = DayFlow.firebase.getAuth();
+        const cred = await fbAuth.createUserWithEmailAndPassword(cleanEmail, cleanPassword);
+        await cred.user.updateProfile({ displayName: cleanName.slice(0, 40) });
+
+        // Simpan profil awal + data default ke Cloud Firestore
+        const initialState = DayFlow.storage.createDefaultState();
+        await DayFlow.storage.saveStateRemote(
+          initialState,
+          cred.user.uid,
+          { name: cleanName.slice(0, 40), email: cleanEmail }
+        );
+        DayFlow.storage.saveStateLocal(initialState, cred.user.uid);
+
+        return this.formatFirebaseUser(cred.user, cleanName.slice(0, 40));
+      } catch (error) {
+        throw new Error(this.mapFirebaseError(error));
+      }
+    }
+
+    // Fallback Mode Lokal
     const users = this.getUsers();
     if (users.some((u) => u.email === cleanEmail)) {
       throw new Error('Email ini sudah terdaftar. Silakan masuk.');
@@ -149,7 +240,6 @@ DayFlow.auth = {
     users.push(newUser);
     this.saveUsers(users);
 
-    // Jika ini akun pertama dan masih ada data lama sebelum fitur login, migrasikan otomatis
     if (isFirstUser) {
       DayFlow.storage.migrateLegacyDataToUser(newUser.id);
     }
@@ -165,6 +255,18 @@ DayFlow.auth = {
       throw new Error('Email dan password wajib diisi.');
     }
 
+    // Mode Firebase Auth
+    if (this.isCloudMode()) {
+      try {
+        const fbAuth = DayFlow.firebase.getAuth();
+        const cred = await fbAuth.signInWithEmailAndPassword(cleanEmail, cleanPassword);
+        return this.formatFirebaseUser(cred.user);
+      } catch (error) {
+        throw new Error(this.mapFirebaseError(error));
+      }
+    }
+
+    // Fallback Mode Lokal
     const users = this.getUsers();
     const user = users.find((u) => u.email === cleanEmail);
     if (!user) {

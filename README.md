@@ -11,13 +11,24 @@
 - **Grid 30 Hari Interaktif**: Klik kotak mana saja untuk berpindah status `Kosong → Selesai → Freeze`.
 - **Filter Cepat Hari Ini**: Saring kebiasaan berdasarkan `Semua`, `Perlu Cek`, `Selesai`, atau `Freeze`.
 - **Tambah, Edit & Hapus Kebiasaan**: Lengkap dengan pilihan 12 emoji dan 5 warna aksen lembut.
-- **Sistem Login & Sesi Persisten**:
+- **Sistem Login & Sinkronisasi Firebase**:
   - Mendukung **Daftar Akun**, **Masuk**, dan **Keluar** (menu profil di header).
-  - Sesi login tersimpan di `localStorage` (`dayflow_auth_session_v1`), jadi saat halaman di-refresh tidak perlu login ulang.
-  - Password disimpan dalam bentuk hash **SHA-256 + salt**, bukan teks biasa.
-  - Setiap akun memiliki ruang penyimpanan kebiasaan terpisah (`dayflow_user_data_v1_<userId>`).
-  - *Catatan:* karena DayFlow saat ini masih 100% static (tanpa database server), akun & data tersimpan lokal di browser masing-masing perangkat.
-- **100% Lokal + Backup JSON**: Dilengkapi tombol **Ekspor / Impor JSON** di footer untuk memindahkan/mencadangkan data antar perangkat.
+  - Terintegrasi dengan **Firebase Authentication (Email/Password)** & **Cloud Firestore** (konfigurasi di `js/firebase-config.js`).
+  - Sesi login tersimpan persisten (`LOCAL`), jadi saat halaman di-refresh tidak perlu login ulang.
+  - Setiap akun memiliki dokumen tersendiri di Firestore (`users/{uid}`) yang dilindungi `firestore.rules`.
+  - **Fallback otomatis ke Mode Lokal**: sebelum `js/firebase-config.js` diisi, DayFlow tetap berjalan mulus memakai `localStorage` + hash SHA-256.
+- **Backup JSON**: Dilengkapi tombol **Ekspor / Impor JSON** di footer untuk mencadangkan data kapan saja.
+
+## Setup Firebase (Gratis)
+
+1. Buka [Firebase Console](https://console.firebase.google.com/) lalu buat proyek baru (misalnya `dayflow-app`).
+2. Di halaman proyek, klik ikon **Web (`</>`)**, beri nama `DayFlow`, lalu salin objek `firebaseConfig`.
+3. Tempel nilai tersebut ke file `js/firebase-config.js`.
+4. Di menu kiri Firebase Console:
+   - **Build → Authentication → Sign-in method** → aktifkan **Email/Password**.
+   - **Build → Firestore Database → Create database** → pilih lokasi terdekat (misal `asia-southeast2` Jakarta).
+   - Buka tab **Rules** di Firestore lalu tempel isi file `firestore.rules`, kemudian klik **Publish**.
+5. Commit dan `git push` ke GitHub supaya Vercel otomatis memperbarui web online kamu.
 - **Reset Demo Aman**: Dilengkapi modal konfirmasi sebelum mereset data ke contoh awal.
 
 ## Struktur File
