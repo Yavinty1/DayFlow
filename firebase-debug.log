@@ -1,0 +1,16 @@
+[debug] [2027-01-01T15:59:22.722Z] ----------------------------------------------------------------------
+[debug] [2027-01-01T15:59:22.725Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\theof\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js use --add
+[debug] [2027-01-01T15:59:22.725Z] CLI Version:   16.0.1
+[debug] [2027-01-01T15:59:22.725Z] Platform:      win32
+[debug] [2027-01-01T15:59:22.725Z] Node Version:  v24.21.0
+[debug] [2027-01-01T15:59:22.725Z] Detected Agent: unknown
+[debug] [2027-01-01T15:59:22.726Z] Time:          Fri Jan 01 2027 22:59:22 GMT+0700 (Western Indonesia Time)
+[debug] [2027-01-01T15:59:22.726Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2027-01-01T15:59:22.882Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2027-01-01T15:59:22.882Z] > authorizing via signed-in user (theofaniyavin@gmail.com)
+[debug] [2027-01-01T15:59:22.890Z] Checked if tokens are valid: true, expires at: 1798822018580
+[debug] [2027-01-01T15:59:22.890Z] Checked if tokens are valid: true, expires at: 1798822018580
+[debug] [2027-01-01T15:59:22.891Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects pageSize=1000
+[debug] [2027-01-01T15:59:23.938Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 200
+[debug] [2027-01-01T15:59:23.938Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]
