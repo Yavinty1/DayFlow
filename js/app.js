@@ -107,14 +107,22 @@
   }
 
   function syncUserProfileUI(session) {
+    const cleanName =
+      session.name && session.name !== '[object Object]'
+        ? session.name
+        : session.email
+          ? session.email.split('@')[0]
+          : 'Pengguna';
+    session.name = cleanName;
+
     syncAvatarElements(
       document.getElementById('userAvatarInitials'),
       document.getElementById('userAvatarImg'),
-      session.name,
+      cleanName,
       session.photoData
     );
-    document.getElementById('userHeaderName').textContent = session.name;
-    document.getElementById('userMenuName').textContent = session.name;
+    document.getElementById('userHeaderName').textContent = cleanName;
+    document.getElementById('userMenuName').textContent = cleanName;
     document.getElementById('userMenuEmail').textContent = session.email;
   }
 
