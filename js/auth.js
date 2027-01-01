@@ -83,26 +83,39 @@ DayFlow.auth = {
     return map[code] || (error && error.message) || 'Terjadi kesalahan autentikasi.';
   },
 
-  formatFirebaseUser(fbUser, fallbackName = '') {
-    const name =
+  formatFirebaseUser(fbUser, fallbackName = '', photoData = '') {
+    let name =
       (fbUser.displayName && fbUser.displayName.trim()) ||
       (fallbackName && fallbackName.trim()) ||
       (fbUser.email ? fbUser.email.split('@')[0] : 'Pengguna');
+
+    if (name === '[object Object]') {
+      name = fbUser.email ? fbUser.email.split('@')[0] : 'Pengguna';
+    }
 
     return {
       userId: fbUser.uid,
       name,
       email: fbUser.email || '',
+      photoData: photoData || '',
       mode: 'firebase',
       loggedInAt: new Date().toISOString(),
     };
   },
 
   saveSession(user) {
+    const safeName =
+      user.name && user.name !== '[object Object]'
+        ? user.name
+        : user.email
+          ? user.email.split('@')[0]
+          : 'Pengguna';
+
     const session = {
       userId: user.id,
-      name: user.name,
+      name: safeName,
       email: user.email,
+      photoData: user.photoData || '',
       mode: 'local',
       loggedInAt: new Date().toISOString(),
     };
@@ -135,10 +148,18 @@ DayFlow.auth = {
         return null;
       }
 
+      const safeName =
+        user.name && user.name !== '[object Object]'
+          ? user.name
+          : user.email
+            ? user.email.split('@')[0]
+            : 'Pengguna';
+
       return {
         userId: user.id,
-        name: user.name,
+        name: safeName,
         email: user.email,
+        photoData: user.photoData || '',
         mode: 'local',
         loggedInAt: session.loggedInAt,
       };
@@ -282,9 +303,27 @@ DayFlow.auth = {
     return this.saveSession(user);
   },
 
-  async updateProfile(newName) {
-    const cleanName = String(newName || '').trim().slice(0, 40);
-    if (cleanName.length < 2) {
+  async loadFirebaseProfile(uid) {
+    const db = DayFlow.firebase && DayFlow.firebase.getDb();
+    if (!db || !uid) return null;
+    try {
+      const snap = await db.collection('users').doc(uid).get();
+      if (!snap.exists) return null;
+      const data = snap.data() || {};
+      return data.profile || null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async updateProfile(payload) {
+    const isObj = payload && typeof payload === 'object';
+    const rawName = isObj ? payload.name : payload;
+    let cleanName = String(rawName || '').trim().slice(0, 40);
+    const hasPhotoField = isObj && Object.prototype.hasOwnProperty.call(payload, 'photoData');
+    const cleanPhoto = hasPhotoField ? String(payload.photoData || '') : undefined;
+
+    if (!cleanName || cleanName === '[object Object]' || cleanName.length < 2) {
       throw new Error('Nama minimal 2 karakter.');
     }
 
@@ -298,14 +337,25 @@ DayFlow.auth = {
         await user.updateProfile({ displayName: cleanName });
 
         const db = DayFlow.firebase.getDb();
+        let nextPhoto = cleanPhoto !== undefined ? cleanPhoto : '';
         if (db) {
+          const profileUpdate = {
+            name: cleanName,
+            email: user.email || '',
+          };
+          if (cleanPhoto !== undefined) {
+            profileUpdate.photoData = cleanPhoto;
+          } else {
+            const existing = await this.loadFirebaseProfile(user.uid);
+            if (existing && existing.photoData) nextPhoto = existing.photoData;
+          }
           await db.collection('users').doc(user.uid).set(
-            { profile: { name: cleanName, email: user.email || '' }, updatedAt: new Date().toISOString() },
+            { profile: profileUpdate, updatedAt: new Date().toISOString() },
             { merge: true }
           );
         }
 
-        return this.formatFirebaseUser(user, cleanName);
+        return this.formatFirebaseUser(user, cleanName, nextPhoto);
       } catch (error) {
         throw new Error(this.mapFirebaseError(error));
       }
@@ -320,6 +370,9 @@ DayFlow.auth = {
     if (!user) throw new Error('Akun tidak ditemukan.');
 
     user.name = cleanName;
+    if (cleanPhoto !== undefined) {
+      user.photoData = cleanPhoto;
+    }
     this.saveUsers(users);
     return this.saveSession(user);
   },
@@ -366,7 +419,8 @@ DayFlow.auth = {
   },
 
   getInitials(name = '') {
-    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    const safe = name === '[object Object]' ? '' : String(name || '');
+    const parts = safe.trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) return 'DF';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();

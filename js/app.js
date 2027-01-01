@@ -63,7 +63,12 @@
   // =========================================================================
   function syncAvatarElements(initialsEl, imgEl, name, photoData) {
     if (!initialsEl || !imgEl) return;
-    if (photoData) {
+    if (photoData && typeof photoData === 'string' && photoData.startsWith('data:image/')) {
+      imgEl.onerror = () => {
+        imgEl.classList.add('hidden');
+        initialsEl.textContent = auth.getInitials(name);
+        initialsEl.classList.remove('hidden');
+      };
       imgEl.src = photoData;
       imgEl.classList.remove('hidden');
       initialsEl.classList.add('hidden');
