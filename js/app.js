@@ -61,8 +61,53 @@
   // =========================================================================
   // PENGATURAN, EDIT PROFIL & HAPUS AKUN
   // =========================================================================
+  function syncAvatarElements(initialsEl, imgEl, name, photoData) {
+    if (!initialsEl || !imgEl) return;
+    if (photoData) {
+      imgEl.src = photoData;
+      imgEl.classList.remove('hidden');
+      initialsEl.classList.add('hidden');
+    } else {
+      imgEl.removeAttribute('src');
+      imgEl.classList.add('hidden');
+      initialsEl.textContent = auth.getInitials(name);
+      initialsEl.classList.remove('hidden');
+    }
+  }
+
+  function resizeImageToDataUrl(file, maxSize = 160) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = maxSize;
+          canvas.height = maxSize;
+          const ctx = canvas.getContext('2d');
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, maxSize, maxSize);
+
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function syncUserProfileUI(session) {
-    document.getElementById('userAvatarInitials').textContent = auth.getInitials(session.name);
+    syncAvatarElements(
+      document.getElementById('userAvatarInitials'),
+      document.getElementById('userAvatarImg'),
+      session.name,
+      session.photoData
+    );
     document.getElementById('userHeaderName').textContent = session.name;
     document.getElementById('userMenuName').textContent = session.name;
     document.getElementById('userMenuEmail').textContent = session.email;
@@ -74,6 +119,14 @@
     syncThemeUI();
     document.getElementById('profileNameInput').value = currentUser.name;
     document.getElementById('profileEmailReadonly').value = currentUser.email;
+
+    syncAvatarElements(
+      document.getElementById('profileAvatarInitials'),
+      document.getElementById('profileAvatarImg'),
+      currentUser.name,
+      currentUser.photoData
+    );
+    document.getElementById('removeProfilePhotoBtn').classList.toggle('hidden', !currentUser.photoData);
 
     const modal = document.getElementById('settingsModal');
     modal.classList.remove('hidden');
@@ -558,6 +611,56 @@
   document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
   document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettingsModal);
 
+  // Pilih foto profil langsung dari galeri & simpan otomatis
+  document.getElementById('profilePhotoInput').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !currentUser) return;
+
+    try {
+      const dataUrl = await resizeImageToDataUrl(file, 160);
+      const updated = await auth.updateProfile({
+        name: document.getElementById('profileNameInput').value || currentUser.name,
+        photoData: dataUrl,
+      });
+      currentUser = updated;
+      syncUserProfileUI(updated);
+      syncAvatarElements(
+        document.getElementById('profileAvatarInitials'),
+        document.getElementById('profileAvatarImg'),
+        updated.name,
+        updated.photoData
+      );
+      document.getElementById('removeProfilePhotoBtn').classList.remove('hidden');
+      ui.showToast('Foto profil berhasil diperbarui!', 'emerald');
+    } catch (err) {
+      ui.showToast(err.message || 'Gagal memuat foto dari galeri.', 'amber');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  document.getElementById('removeProfilePhotoBtn').addEventListener('click', async () => {
+    if (!currentUser) return;
+    try {
+      const updated = await auth.updateProfile({
+        name: document.getElementById('profileNameInput').value || currentUser.name,
+        photoData: '',
+      });
+      currentUser = updated;
+      syncUserProfileUI(updated);
+      syncAvatarElements(
+        document.getElementById('profileAvatarInitials'),
+        document.getElementById('profileAvatarImg'),
+        updated.name,
+        ''
+      );
+      document.getElementById('removeProfilePhotoBtn').classList.add('hidden');
+      ui.showToast('Foto profil dihapus.', 'stone');
+    } catch (err) {
+      ui.showToast(err.message || 'Gagal menghapus foto.', 'amber');
+    }
+  });
+
   document.getElementById('profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('profileNameInput');
@@ -568,7 +671,7 @@
     saveBtn.textContent = 'Menyimpan...';
 
     try {
-      const updated = await auth.updateProfile(input.value);
+      const updated = await auth.updateProfile({ name: input.value });
       currentUser = updated;
       syncUserProfileUI(updated);
       ui.showToast('Profil berhasil diperbarui!', 'emerald');

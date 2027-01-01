@@ -245,6 +245,11 @@
               id="userAvatarInitials"
               class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center shrink-0"
             >DF</span>
+            <img
+              id="userAvatarImg"
+              alt="Foto profil"
+              class="hidden w-6 h-6 rounded-lg object-cover shrink-0"
+            />
             <span id="userHeaderName" class="hidden sm:inline text-xs font-semibold text-warm-text max-w-[100px] truncate">Pengguna</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-warm-muted"></i>
           </button>
@@ -629,6 +634,42 @@
       <!-- Bagian Edit Profil -->
       <form id="profileForm" class="flex flex-col gap-3 border-t border-warm-border pt-4">
         <p class="text-xs font-bold text-warm-text">Edit Profil</p>
+
+        <!-- Foto Profil (Pilih dari Galeri) -->
+        <div class="flex items-center gap-3.5">
+          <label
+            for="profilePhotoInput"
+            title="Pilih foto profil dari galeri"
+            class="relative w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base font-extrabold overflow-hidden border border-warm-border shrink-0 cursor-pointer group"
+          >
+            <span id="profileAvatarInitials">DF</span>
+            <img id="profileAvatarImg" alt="Preview foto profil" class="hidden w-full h-full object-cover" />
+            <span class="absolute inset-0 bg-black/35 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+            </span>
+          </label>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <label
+                for="profilePhotoInput"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-warm-text text-xs font-semibold cursor-pointer transition"
+              >
+                <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                <span>Pilih dari Galeri</span>
+              </label>
+              <input id="profilePhotoInput" type="file" accept="image/*" class="hidden" />
+              <button
+                id="removeProfilePhotoBtn"
+                type="button"
+                class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
+              >
+                Hapus Foto
+              </button>
+            </div>
+            <p class="text-[10px] text-warm-muted">Format JPG, PNG, atau WebP. Otomatis disesuaikan.</p>
+          </div>
+        </div>
+
         <div>
           <label for="profileNameInput" class="block text-[11px] font-semibold text-warm-muted mb-1">Nama Lengkap</label>
           <input
